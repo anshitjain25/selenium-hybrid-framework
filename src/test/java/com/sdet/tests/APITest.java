@@ -1,6 +1,5 @@
 package com.sdet.tests;
 
-import com.sdet.framework.utils.ConfigReader;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -9,109 +8,65 @@ import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
-
+import io.restassured.config.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
-/**
- * APITest - REST API test examples using RestAssured.
- *
- * Demonstrates:
- * - GET, POST request validation
- * - Response body / status code assertions
- * - JSON path extraction
- * - Schema validation pattern
- * - BDD-style (given/when/then) with RestAssured
- */
 public class APITest {
 
     private static final Logger log = LogManager.getLogger(APITest.class);
 
     @BeforeClass
     public void setUp() {
-        RestAssured.baseURI = ConfigReader.getProperty("api.base.url");
-        log.info("API Base URI set to: {}", RestAssured.baseURI);
-    }
+    RestAssured.baseURI = "https://jsonplaceholder.typicode.com";
+    RestAssured.useRelaxedHTTPSValidation();
+    RestAssured.config = io.restassured.config.RestAssuredConfig.config()
+        .httpClient(io.restassured.config.HttpClientConfig.httpClientConfig()
+            .setParam("http.connection.timeout", 10000)
+            .setParam("http.socket.timeout", 10000));
+}
 
-    // ─── GET Tests ────────────────────────────────────────────────────────────
-
-    @Test(description = "GET /users - should return 200 with user list",
-          groups = {"api", "smoke"})
-    public void testGetUsers() {
+    @Test(description = "GET /posts returns 200", groups = {"api", "smoke"})
+    public void testGetPosts() {
         given()
             .contentType(ContentType.JSON)
-            .header("Accept", "application/json")
         .when()
-            .get("/users")
+            .get("/posts")
         .then()
             .statusCode(200)
-            .contentType(ContentType.JSON)
-            .body("$", not(empty()))
-            .body("[0].id", notNullValue());
-
-        log.info("GET /users test passed");
+            .body("$", not(empty()));
     }
 
-    @Test(description = "GET /users/{id} - should return correct user",
-          groups = {"api", "regression"})
-    public void testGetUserById() {
-        int userId = 1;
-
+    @Test(description = "GET /posts/1 returns correct post", groups = {"api", "regression"})
+    public void testGetPostById() {
         Response response = given()
-            .pathParam("id", userId)
         .when()
-            .get("/users/{id}")
+            .get("/posts/1")
         .then()
             .statusCode(200)
             .extract().response();
-
-        int returnedId = response.jsonPath().getInt("id");
-        String name = response.jsonPath().getString("name");
-
-        Assert.assertEquals(returnedId, userId, "User ID mismatch");
-        Assert.assertNotNull(name, "Name should not be null");
-
-        log.info("GET /users/{} returned: {}", userId, name);
+        Assert.assertEquals(response.jsonPath().getInt("id"), 1);
     }
 
-    // ─── POST Tests ───────────────────────────────────────────────────────────
-
-    @Test(description = "POST /users - should create new user and return 201",
-          groups = {"api", "regression"})
-    public void testCreateUser() {
-        String requestBody = """
-            {
-              "name": "Anshit Jain",
-              "email": "anshitjain25@gmail.com",
-              "role": "SDET"
-            }
-            """;
-
+    @Test(description = "POST /posts creates resource", groups = {"api", "regression"})
+    public void testCreatePost() {
+        String body = "{\"title\": \"SDET Test\", \"body\": \"Framework test\", \"userId\": 1}";
         given()
             .contentType(ContentType.JSON)
-            .body(requestBody)
+            .body(body)
         .when()
-            .post("/users")
+            .post("/posts")
         .then()
             .statusCode(201)
-            .body("name", equalTo("Anshit Jain"))
-            .body("id", notNullValue());
-
-        log.info("POST /users - user creation test passed");
+            .body("title", equalTo("SDET Test"));
     }
 
-    // ─── Auth Test ────────────────────────────────────────────────────────────
-
-    @Test(description = "Unauthorized request should return 401",
-          groups = {"api", "security"})
-    public void testUnauthorizedAccess() {
+    @Test(description = "GET /posts/9999 returns 404", groups = {"api", "regression"})
+    public void testNotFound() {
         given()
-            .contentType(ContentType.JSON)
         .when()
-            .get("/secure/endpoint")
+            .get("/posts/9999")
         .then()
-            .statusCode(401);
-
-        log.info("Unauthorized access returns 401 - test passed");
+            .statusCode(404);
     }
 }

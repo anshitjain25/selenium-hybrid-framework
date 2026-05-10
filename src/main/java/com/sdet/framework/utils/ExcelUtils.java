@@ -68,14 +68,14 @@ public class ExcelUtils {
 
     private static String getCellValue(Cell cell) {
         if (cell == null) return "";
-        return switch (cell.getCellType()) {
-            case STRING -> cell.getStringCellValue().trim();
-            case NUMERIC -> DateUtil.isCellDateFormatted(cell)
-                    ? cell.getLocalDateTimeCellValue().toString()
-                    : String.valueOf((long) cell.getNumericCellValue());
-            case BOOLEAN -> String.valueOf(cell.getBooleanCellValue());
-            case FORMULA -> cell.getCellFormula();
-            default -> "";
-        };
+        switch (cell.getCellType()) {
+    case STRING:  return cell.getStringCellValue().trim();
+    case NUMERIC: return DateUtil.isCellDateFormatted(cell)
+            ? cell.getLocalDateTimeCellValue().toString()
+            : String.valueOf((long) cell.getNumericCellValue());
+    case BOOLEAN: return String.valueOf(cell.getBooleanCellValue());
+    case FORMULA: return cell.getCellFormula();
+    default:      return "";
+}
     }
 }

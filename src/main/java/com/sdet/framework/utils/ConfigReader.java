@@ -34,12 +34,15 @@ public class ConfigReader {
     }
 
     public static String getProperty(String key) {
-        String value = properties.getProperty(key);
-        if (value == null) {
-            throw new RuntimeException("Property not found: '" + key + "' in " + CONFIG_PATH);
-        }
-        return value.trim();
+    // System property (-D flag) overrides config file
+    String sysProp = System.getProperty(key);
+    if (sysProp != null) return sysProp.trim();
+    String value = properties.getProperty(key);
+    if (value == null) {
+        throw new RuntimeException("Property not found: '" + key + "' in " + CONFIG_PATH);
     }
+    return value.trim();
+}
 
     public static String getProperty(String key, String defaultValue) {
         return properties.getProperty(key, defaultValue).trim();
