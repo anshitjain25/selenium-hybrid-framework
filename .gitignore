@@ -1,0 +1,22 @@
+# Maven
+target/
+*.class
+
+# Reports & Logs
+reports/
+logs/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.project
+*.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Sensitive config (never commit real credentials)
+config/config-prod.properties
